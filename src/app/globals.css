@@ -128,3 +128,18 @@
     @apply font-sans;
   }
 }
+
+/* ── Paste this into your globals.css ───────────────────────────────────────
+   Only one addition needed — the shrink keyframe for the banner progress bar.
+   Everything else uses your existing CSS variables.
+────────────────────────────────────────────────────────────────────────────── */
+
+@keyframes shrink {
+  from { width: 100%; }
+  to   { width: 0%; }
+}
+
+.animate-shrink {
+  animation-name: shrink;
+  animation-fill-mode: forwards;
+}
