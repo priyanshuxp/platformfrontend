@@ -14,7 +14,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider
       attribute="class"       // Tailwind dark mode: adds `dark` class to <html>
-      defaultTheme="light"   // always start with light
+      defaultTheme="dark"   // always start with light
       enableSystem={false}  
       disableTransitionOnChange
     >

@@ -1,6 +1,13 @@
 "use client";
 
-import { Logo } from "./logo";
+import type { ReactNode } from "react";
+import { LogoIcon } from "./logo";
+import { Button } from "@/components/ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
 	Sidebar,
 	SidebarContent,
@@ -9,17 +16,23 @@ import {
 	SidebarGroupLabel,
 	SidebarHeader,
 	SidebarMenu,
+	SidebarMenuAction,
 	SidebarMenuButton,
 	SidebarMenuItem,
+	SidebarMenuSub,
+	SidebarMenuSubButton,
+	SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
-import { NavUser } from "./NavUser";
-import { LayoutGridIcon, BarChart3Icon, BriefcaseIcon, UsersIcon, PlugIcon, KeyRoundIcon, SettingsIcon, SendIcon, HelpCircleIcon, BookOpenIcon } from "lucide-react";
+import { LatestChange } from "./leatest-changes";
+import { AppSearch } from "./app-search";
+import { LayoutGridIcon, BarChart3Icon, ShoppingCartIcon, FileTextIcon, UsersIcon, MegaphoneIcon, SettingsIcon, HelpCircleIcon, ActivityIcon, PlusIcon, SearchIcon, ChevronRightIcon } from "lucide-react";
 
 export type SidebarNavItem = {
 	title: string;
 	url: string;
-	icon: React.ReactNode;
+	icon: ReactNode;
 	isActive?: boolean;
+	items?: Array<{ title: string; url: string }>;
 };
 
 type SidebarSection = {
@@ -29,7 +42,7 @@ type SidebarSection = {
 
 const navSections: SidebarSection[] = [
 	{
-		label: "Product",
+		label: "Overview",
 		items: [
 			{
 				title: "Dashboard",
@@ -41,23 +54,46 @@ const navSections: SidebarSection[] = [
 				isActive: true,
 			},
 			{
-				title: "Analytics",
+				title: "Sales",
 				url: "#",
 				icon: (
 					<BarChart3Icon
 					/>
 				),
 			},
+		],
+	},
+	{
+		label: "Store",
+		items: [
 			{
-				title: "Projects",
+				title: "Orders",
 				url: "#",
 				icon: (
-					<BriefcaseIcon
+					<ShoppingCartIcon
 					/>
 				),
+				items: [
+					{ title: "All orders", url: "#" },
+					{ title: "Unfulfilled", url: "#" },
+					{ title: "Returns", url: "#" },
+				],
 			},
 			{
-				title: "Team",
+				title: "Products",
+				url: "#",
+				icon: (
+					<FileTextIcon
+					/>
+				),
+				items: [
+					{ title: "Catalog", url: "#" },
+					{ title: "Inventory", url: "#" },
+					{ title: "Collections", url: "#" },
+				],
+			},
+			{
+				title: "Customers",
 				url: "#",
 				icon: (
 					<UsersIcon
@@ -65,34 +101,32 @@ const navSections: SidebarSection[] = [
 				),
 			},
 			{
-				title: "Integrations",
+				title: "Marketing",
 				url: "#",
 				icon: (
-					<PlugIcon
-					/>
-				),
-			},
-			{
-				title: "API Keys",
-				url: "#",
-				icon: (
-					<KeyRoundIcon
+					<MegaphoneIcon
 					/>
 				),
 			},
 		],
 	},
-
 	{
-		label: "Administration",
+		label: "Settings",
 		items: [
 			{
-				title: "Settings",
+				title: "Store settings",
 				url: "#",
 				icon: (
 					<SettingsIcon
 					/>
 				),
+				items: [
+					{ title: "Store profile", url: "#" },
+					{ title: "Shipping & delivery", url: "#" },
+					{ title: "Payments", url: "#" },
+					{ title: "Staff", url: "#" },
+					{ title: "Apps", url: "#" },
+				],
 			},
 		],
 	},
@@ -100,84 +134,122 @@ const navSections: SidebarSection[] = [
 
 const footerNavLinks: SidebarNavItem[] = [
 	{
-		title: "Feedback",
-		url: "#",
-		icon: (
-			<SendIcon data-icon="inline-start" />
-		),
-	},
-	{
-		title: "Help Center",
+		title: "Seller help",
 		url: "#",
 		icon: (
 			<HelpCircleIcon
 			/>
 		),
 	},
-
 	{
-		title: "Documentation",
+		title: "Platform status",
 		url: "#",
 		icon: (
-			<BookOpenIcon
+			<ActivityIcon
 			/>
 		),
 	},
 ];
 
-const user = {
-	name: "Shaban Haider",
-	email: "shaban@efferd.com",
-	avatar: "https://github.com/shabanhr.png",
-};
-
 export function AppSidebar() {
 	return (
-		<Sidebar
-			className="static min-h-full *:data-[slot=sidebar-inner]:bg-background"
-			collapsible="offExamples"
-			variant="sidebar"
-		>
-			<SidebarHeader className="relative h-14 justify-center px-2 py-0">
-				<a
-					className="rounded-lg flex h-10 w-max items-center justify-center px-3 hover:bg-muted dark:hover:bg-muted/50"
-					href="#link"
-				>
-					<Logo className="h-4" />
-					<span className="sr-only">Efferd</span>
-				</a>
+		<Sidebar collapsible="icon" variant="floating">
+			<SidebarHeader className="h-14 justify-center">
+				<SidebarMenuButton asChild>
+					<a href="#link">
+						<LogoIcon />
+						<span className="font-medium">Efferd</span>
+					</a>
+				</SidebarMenuButton>
 			</SidebarHeader>
 			<SidebarContent>
+				{/* <SidebarGroup>
+					<SidebarMenuItem className="flex items-center gap-2">
+						<SidebarMenuButton
+							className="min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+							tooltip="Add product"
+						>
+							<PlusIcon
+							/>
+							<span>Add product</span>
+						</SidebarMenuButton>
+						<Button
+							aria-label="Search store"
+							className="size-8 group-data-[collapsible=icon]:opacity-0"
+							size="icon"
+							variant="outline"
+						>
+							<SearchIcon
+							/>
+							<span className="sr-only">Search store</span>
+						</Button>
+					</SidebarMenuItem>
+				</SidebarGroup> */}
+				<SidebarGroup>
+					<AppSearch />
+				</SidebarGroup>
+
 				{navSections.map((section) => (
 					<SidebarGroup key={section.label}>
 						<SidebarGroupLabel>{section.label}</SidebarGroupLabel>
 						<SidebarMenu>
 							{section.items.map((item) => (
-								<SidebarMenuItem key={item.title}>
-									<SidebarMenuButton
-										asChild
-										isActive={item.isActive}
-										tooltip={item.title}
-									>
-										<a href={item.url}>
-											{item.icon}
-											<span>{item.title}</span>
-										</a>
-									</SidebarMenuButton>
-								</SidebarMenuItem>
+								<Collapsible
+									asChild
+									defaultOpen={item.isActive}
+									key={item.title}
+								>
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											asChild
+											isActive={item.isActive}
+											tooltip={item.title}
+										>
+											<a href={item.url}>
+												{item.icon}
+												<span>{item.title}</span>
+											</a>
+										</SidebarMenuButton>
+										{item.items?.length ? (
+											<>
+												<CollapsibleTrigger asChild>
+													<SidebarMenuAction className="data-[state=open]:rotate-90">
+														<ChevronRightIcon
+														/>
+														<span className="sr-only">Toggle</span>
+													</SidebarMenuAction>
+												</CollapsibleTrigger>
+												<CollapsibleContent>
+													<SidebarMenuSub>
+														{item.items.map((subItem) => (
+															<SidebarMenuSubItem key={subItem.title}>
+																<SidebarMenuSubButton asChild>
+																	<a href={subItem.url}>
+																		<span>{subItem.title}</span>
+																	</a>
+																</SidebarMenuSubButton>
+															</SidebarMenuSubItem>
+														))}
+													</SidebarMenuSub>
+												</CollapsibleContent>
+											</>
+										) : null}
+									</SidebarMenuItem>
+								</Collapsible>
 							))}
 						</SidebarMenu>
 					</SidebarGroup>
 				))}
 			</SidebarContent>
-			<SidebarFooter className="gap-0 p-0">
-				<SidebarMenu className="border-t p-2">
+			<SidebarFooter>
+				<LatestChange />
+				<SidebarMenu className="mt-2">
 					{footerNavLinks.map((item) => (
 						<SidebarMenuItem key={item.title}>
 							<SidebarMenuButton
 								asChild
 								className="text-muted-foreground"
-								isActive={item.isActive ?? false}
+								isActive={false}
 								size="sm"
 							>
 								<a href={item.url}>
@@ -188,7 +260,6 @@ export function AppSidebar() {
 						</SidebarMenuItem>
 					))}
 				</SidebarMenu>
-				<NavUser user={user} />
 			</SidebarFooter>
 		</Sidebar>
 	);

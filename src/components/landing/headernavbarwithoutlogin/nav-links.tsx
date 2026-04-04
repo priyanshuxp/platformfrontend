@@ -1,58 +1,58 @@
 import type { LinkItemType } from "./sheard";
-import { GlobeIcon, LayersIcon, UserPlusIcon, BarChart3Icon, PlugIcon, CodeIcon, UsersIcon, StarIcon, HandshakeIcon, FileTextIcon, ShieldIcon, RotateCcwIcon, LeafIcon, HelpCircleIcon } from "lucide-react";
+import { UserCog, ShoppingCart, BarChart3, Package, Zap, UsersIcon, StarIcon, HandshakeIcon, FileTextIcon, ShieldIcon, RotateCcwIcon, LeafIcon, HelpCircleIcon, Handshake } from "lucide-react";
 
 export const productLinks: LinkItemType[] = [
 	{
-		label: "Website Builder",
+		label: "Business Management",
 		href: "#",
-		description: "Create responsive websites with ease",
+		description: "Manage teams, roles, multi-branch operations",
 		icon: (
-			<GlobeIcon
+			<UserCog
 			/>
 		),
 	},
 	{
-		label: "Cloud Platform",
+		label: "Sales & CRM",
 		href: "#",
-		description: "Deploy and scale apps in the cloud",
+		description: "Track leads, manage customers, close deals faster",
 		icon: (
-			<LayersIcon
+			<Handshake
 			/>
 		),
 	},
 	{
-		label: "Team Collaboration",
+		label: "Online Store",
 		href: "#",
-		description: "Tools to help your teams work better together",
+		description: "Launch store instantly, manage products, orders, payments",
 		icon: (
-			<UserPlusIcon
+			<ShoppingCart
 			/>
 		),
 	},
 	{
 		label: "Analytics",
 		href: "#",
-		description: "Track and analyze your website traffic",
+		description: "Get insights, reports, track business performance",
 		icon: (
-			<BarChart3Icon
+			<BarChart3
 			/>
 		),
 	},
 	{
-		label: "Integrations",
+		label: "Operations",
 		href: "#",
-		description: "Connect your apps and services",
+		description: "Manage purchases, vendors, inventory, stock operations",
 		icon: (
-			<PlugIcon
+			<Package
 			/>
 		),
 	},
 	{
-		label: "API",
+		label: "Automation",
 		href: "#",
-		description: "Build custom integrations with our API",
+		description: "Trigger actions, alerts, and workflows automatically",
 		icon: (
-			<CodeIcon
+			<Zap
 			/>
 		),
 	},

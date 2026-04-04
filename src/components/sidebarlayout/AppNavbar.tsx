@@ -1,3 +1,4 @@
+"use client";
 import { cn } from "@/lib/utils";
 import {
 	Breadcrumb,
@@ -7,20 +8,22 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { SearchIcon, BellIcon, HeadsetIcon } from "lucide-react";
+import { CustomSidebarTrigger } from "./custom-sidebar-trigger";
+import { NavUser } from "./NavUser";
+import { ThemeSwitcher } from "./theme-switcher";
+import { HelpCircleIcon, BellIcon } from "lucide-react";
 
 export function AppNavbar() {
 	return (
 		<header
 			className={cn(
-				"sticky top-0 z-50 flex h-14 shrink-0 items-center justify-between gap-2 bg-background px-4 md:px-6"
+				"pxx-4 mb-6 flex items-center justify-between gap-2 md:px-2"
 			)}
 		>
-			<div className="flex items-center gap-2">
-				<SidebarTrigger className="md:hidden" />
+			<div className="flex items-center gap-3">
+				<CustomSidebarTrigger />
 				<Separator
-					className="mr-2 data-[orientation=vertical]:h-4 md:hidden"
+					className="mr-2 h-4 data-[orientation=vertical]:self-center"
 					orientation="vertical"
 				/>
 				<Breadcrumb>
@@ -31,19 +34,21 @@ export function AppNavbar() {
 					</BreadcrumbList>
 				</Breadcrumb>
 			</div>
-			<div className="flex items-center gap-2">
-				<Button aria-label="Search" size="icon" variant="ghost">
-					<SearchIcon
+			<div className="flex items-center gap-3">
+				<ThemeSwitcher />
+				<Button size="icon-sm" variant="outline">
+						<HelpCircleIcon
+						/>
+					</Button>
+					<Button aria-label="Notifications" size="icon-sm" variant="outline">
+						<BellIcon
+						/>
+					</Button>
+					<Separator
+						className="h-4 data-[orientation=vertical]:self-center"
+						orientation="vertical"
 					/>
-				</Button>
-				<Button aria-label="Notifications" size="icon" variant="ghost">
-					<BellIcon
-					/>
-				</Button>
-				<Button aria-label="Support" size="icon" variant="ghost">
-					<HeadsetIcon
-					/>
-				</Button>
+				<NavUser />
 			</div>
 		</header>
 	);

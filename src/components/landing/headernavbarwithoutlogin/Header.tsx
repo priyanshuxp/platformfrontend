@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DesktopNav } from "./desktop-nav";
 import { MobileNav } from "./mobile-nav";
 
-export default function Header() {
+export function Header() {
 	const scrolled = useScroll(10);
 
 	return (
@@ -28,8 +28,16 @@ export default function Header() {
 					<DesktopNav />
 				</div>
 				<div className="hidden items-center gap-2 md:flex">
-					<Button variant="outline">Sign In</Button>
-					<Button>Get Started</Button>
+					<Button variant="outline">
+						<a href="/login">
+						Sign In
+						</a>
+					</Button>
+					<Button>
+						<a href="/signup">
+						Get Started
+						</a>
+					</Button>
 				</div>
 				<MobileNav />
 			</nav>
