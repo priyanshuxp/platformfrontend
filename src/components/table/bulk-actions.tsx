@@ -1,3 +1,4 @@
+//components/table/bulk-actions.tsx
 'use client';
 
 import { useState } from 'react';

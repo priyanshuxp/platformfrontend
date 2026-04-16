@@ -1,3 +1,5 @@
+//components/table/column-toggle.tsx
+
 'use client';
 
 import { Table } from '@tanstack/react-table';

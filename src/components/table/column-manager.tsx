@@ -1,3 +1,4 @@
+//components/table/column-manager.tsx
 'use client';
 
 import { Table } from '@tanstack/react-table';

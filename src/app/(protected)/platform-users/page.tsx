@@ -1,9 +1,11 @@
-import React from 'react'
+import { PlatformUsersTable } from "@/modules/platformusers/platformUsersTable"
 
-const page = () => {
+export default function platformUsersPage() {
   return (
-    <div>platform-users</div>
+    <main className="min-h-screen bg-background">
+      <div className="container mx-auto py-10 px-4 sm:px-6 lg:px-8">
+        <PlatformUsersTable/>
+      </div>
+    </main>
   )
 }
-
-export default page

@@ -1,3 +1,5 @@
+//components/table/data.table.tsx
+
 'use client';
 
 import { useMemo, useState, useCallback } from 'react';

@@ -12,8 +12,18 @@ import { CustomSidebarTrigger } from "./custom-sidebar-trigger";
 import { NavUser } from "./NavUser";
 import { ThemeSwitcher } from "./theme-switcher";
 import { HelpCircleIcon, BellIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 export function AppNavbar() {
+	//breadcrumb feature 
+	const pathname = usePathname();
+const segments = pathname.split("/").filter(Boolean);
+
+// Convert to readable labels
+const breadcrumbs = segments.map((segment) => ({
+  label: segment.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+}));
+//end
 	return (
 		<header
 			className={cn(
@@ -26,13 +36,28 @@ export function AppNavbar() {
 					className="mr-2 h-4 data-[orientation=vertical]:self-center"
 					orientation="vertical"
 				/>
-				<Breadcrumb>
+				{/* <Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
 							<BreadcrumbPage>Dashboard</BreadcrumbPage>
 						</BreadcrumbItem>
 					</BreadcrumbList>
-				</Breadcrumb>
+				</Breadcrumb> */}
+				<Breadcrumb>
+  <BreadcrumbList>
+    {breadcrumbs.length === 0 ? (
+      <BreadcrumbItem>
+        <BreadcrumbPage>Dashboard</BreadcrumbPage>
+      </BreadcrumbItem>
+    ) : (
+      breadcrumbs.map((item, index) => (
+        <BreadcrumbItem key={index}>
+          <BreadcrumbPage>{item.label}</BreadcrumbPage>
+        </BreadcrumbItem>
+      ))
+    )}
+  </BreadcrumbList>
+</Breadcrumb>
 			</div>
 			<div className="flex items-center gap-3">
 				<ThemeSwitcher />

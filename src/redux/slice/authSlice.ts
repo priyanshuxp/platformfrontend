@@ -1,3 +1,4 @@
+//src/redux/slice/authSlice.ts
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PlatformUser } from "@/types/auth.types";
 

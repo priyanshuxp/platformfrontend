@@ -64,19 +64,19 @@ const navSections: SidebarSection[] = [
 		],
 	},
 	{
-		label: "Store",
+		label: "Platform",
 		items: [
 			{
-				title: "Orders",
+				title: "Users",
 				url: "#",
 				icon: (
 					<ShoppingCartIcon
 					/>
 				),
 				items: [
-					{ title: "All orders", url: "#" },
-					{ title: "Unfulfilled", url: "#" },
-					{ title: "Returns", url: "#" },
+					{ title: "All Users", url: "#" },
+					{ title: "Roles", url: "#" },
+					{ title: "Permissions", url: "#" },
 				],
 			},
 			{
