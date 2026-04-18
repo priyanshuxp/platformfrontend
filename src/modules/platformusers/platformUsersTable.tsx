@@ -1,25 +1,16 @@
 "use client"
 
 import * as React from "react"
-import { VisibilityState, RowSelectionState, SortingState } from "@tanstack/react-table"
+import { format } from "date-fns"
 import { Plus } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import {
+  RowSelectionState,
+  SortingState,
+  VisibilityState,
+} from "@tanstack/react-table"
+import { toast } from "sonner"
 
-import { DataTable } from "@/modules/platformusers/dataTable/dataTable"
-import { TableToolbar, ColumnConfig } from "@/modules/platformusers/dataTable/tableToolbar"
-import { TablePagination } from "@/modules/platformusers/dataTable/tablePagination"
-import { FilterSheet, FilterValues } from "@/modules/platformusers/dataTable/filterSheet"
-import { ExportSheet } from "@/modules/platformusers/dataTable/exportSheet"
-import { createColumns, exportableColumns } from "@/modules/platformusers/dataTable/columns"
-
-import { 
-  User, 
-  PaginationInfo, 
-  ExportFormat, 
-  ExportDataSource 
-} from "@/modules/platformusers/types/platformuser"
-import { handleExport as performExport } from "@/modules/platformusers/export"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,102 +21,346 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { toast } from "sonner"
-
-// Import API hooks
-import { useUsers } from "@/modules/platformusers/hooks/usePlatformuser"
-import { useDeleteUser } from "@/modules/platformusers/hooks/useDeleteuser"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { getUsersApi } from "@/lib/apis/platformuser/platformuser.api"
+import { useAppSelector } from "@/redux/hooks"
+import { DataTable } from "@/modules/platformusers/dataTable/dataTable"
+import {
+  createColumns,
+  exportableColumns,
+} from "@/modules/platformusers/dataTable/columns"
+import { ExportSheet } from "@/modules/platformusers/dataTable/exportSheet"
+import {
+  FilterSheet,
+  type FilterValues,
+} from "@/modules/platformusers/dataTable/filterSheet"
+import { TablePagination } from "@/modules/platformusers/dataTable/tablePagination"
+import {
+  TableToolbar,
+  type ActiveFilterChip,
+  type ColumnConfig,
+} from "@/modules/platformusers/dataTable/tableToolbar"
+import { handleExport as performExport } from "@/modules/platformusers/export"
+import { useDeleteUser } from "@/modules/platformusers/hooks/useDeleteuser"
+import { useUsers } from "@/modules/platformusers/hooks/usePlatformuser"
+import type {
+  ExportDataSource,
+  ExportFormat,
+  PaginationInfo,
+  User,
+} from "@/modules/platformusers/types/platformuser"
+import { UserFormSheet } from "@/modules/platformusers/userFormSheet"
 
-// Column configuration for visibility toggle
+const DEFAULT_SORT_COLUMN = "createdAt"
+const DEFAULT_SORT_ORDER: "asc" | "desc" = "desc"
+const DEFAULT_PAGE_SIZE = 15
+const MAX_EXPORT_FETCH_LIMIT = 10000
+
 const columnConfigs: ColumnConfig[] = [
   { id: "select", label: "Select" },
   { id: "name", label: "Name" },
   { id: "email", label: "Email" },
-  { id: "role_id", label: "Role" },
+  { id: "phone", label: "Phone" },
+  { id: "role", label: "Role" },
+  { id: "isActive", label: "Status" },
   { id: "createdAt", label: "Created At" },
   { id: "updatedAt", label: "Updated At" },
   { id: "actions", label: "Actions" },
 ]
 
+function normalizeText(value?: string) {
+  return value?.trim().toLowerCase() ?? ""
+}
+
+function isWithinDateRange(value: string, dateFrom?: Date, dateTo?: Date) {
+  const currentDate = new Date(value)
+
+  if (dateFrom) {
+    const from = new Date(dateFrom)
+    from.setHours(0, 0, 0, 0)
+    if (currentDate < from) {
+      return false
+    }
+  }
+
+  if (dateTo) {
+    const to = new Date(dateTo)
+    to.setHours(23, 59, 59, 999)
+    if (currentDate > to) {
+      return false
+    }
+  }
+
+  return true
+}
+
+function applyUserFilters(users: User[], filters: FilterValues) {
+  const name = normalizeText(filters.name)
+  const email = normalizeText(filters.email)
+
+  return users.filter((user) => {
+    if (name && !user.name.toLowerCase().includes(name)) {
+      return false
+    }
+
+    if (email && !user.email.toLowerCase().includes(email)) {
+      return false
+    }
+
+    if (filters.role === "assigned" && !user.role_id) {
+      return false
+    }
+
+    if (filters.role === "unassigned" && user.role_id) {
+      return false
+    }
+
+    if (filters.status === "active" && !user.isActive) {
+      return false
+    }
+
+    if (filters.status === "inactive" && user.isActive) {
+      return false
+    }
+
+    if (!isWithinDateRange(user.createdAt, filters.dateFrom, filters.dateTo)) {
+      return false
+    }
+
+    return true
+  })
+}
+
+function buildFilterChips(filters: FilterValues) {
+  const chips: ActiveFilterChip[] = []
+
+  if (filters.name) {
+    chips.push({ key: "name", label: `Name: ${filters.name}` })
+  }
+
+  if (filters.email) {
+    chips.push({ key: "email", label: `Email: ${filters.email}` })
+  }
+
+  if (filters.role) {
+    chips.push({
+      key: "role",
+      label: `Role: ${filters.role === "assigned" ? "Assigned" : "Unassigned"}`,
+    })
+  }
+
+  if (filters.status) {
+    chips.push({
+      key: "status",
+      label: `Status: ${filters.status === "active" ? "Active" : "Inactive"}`,
+    })
+  }
+
+  if (filters.dateFrom) {
+    chips.push({
+      key: "dateFrom",
+      label: `From: ${format(filters.dateFrom, "MMM d, yyyy")}`,
+    })
+  }
+
+  if (filters.dateTo) {
+    chips.push({
+      key: "dateTo",
+      label: `To: ${format(filters.dateTo, "MMM d, yyyy")}`,
+    })
+  }
+
+  return chips
+}
+
 export function PlatformUsersTable() {
-  // Search state
+  const companyUuid = useAppSelector((state) => state.auth.user?.maincompany_id)
+
   const [searchValue, setSearchValue] = React.useState("")
   const [debouncedSearch, setDebouncedSearch] = React.useState("")
   const [isSearching, setIsSearching] = React.useState(false)
 
-  // Pagination state
   const [page, setPage] = React.useState(1)
-  const [pageSize, setPageSize] = React.useState(15)
+  const [pageSize, setPageSize] = React.useState(DEFAULT_PAGE_SIZE)
 
-  // Sorting state
-  const [sortBy, setSortBy] = React.useState("createdAt")
-  const [sortOrder, setSortOrder] = React.useState<"asc" | "desc">("desc")
+  const [sortBy, setSortBy] = React.useState(DEFAULT_SORT_COLUMN)
+  const [sortOrder, setSortOrder] =
+    React.useState<"asc" | "desc">(DEFAULT_SORT_ORDER)
   const [sorting, setSorting] = React.useState<SortingState>([
-    { id: "createdAt", desc: true },
+    { id: DEFAULT_SORT_COLUMN, desc: DEFAULT_SORT_ORDER === "desc" },
   ])
 
-  // Column state
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<VisibilityState>({})
   const [pinnedColumns, setPinnedColumns] = React.useState<string[]>([])
-
-  // Selection state
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
 
-  // Filter state
   const [filters, setFilters] = React.useState<FilterValues>({})
   const [filterSheetOpen, setFilterSheetOpen] = React.useState(false)
   const [exportSheetOpen, setExportSheetOpen] = React.useState(false)
-
-  // Delete dialog state
+  const [formSheetOpen, setFormSheetOpen] = React.useState(false)
+  const [editingUser, setEditingUser] = React.useState<User | null>(null)
   const [deleteUserData, setDeleteUserData] = React.useState<User | null>(null)
 
-  // Debounce search - hits API after user stops typing
   React.useEffect(() => {
     setIsSearching(true)
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchValue)
-      setPage(1) // Reset to first page on new search
+
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchValue.trim())
+      setPage(1)
       setIsSearching(false)
-    }, 500) // 500ms debounce for API calls
-    return () => clearTimeout(timer)
+    }, 400)
+
+    return () => window.clearTimeout(timer)
   }, [searchValue])
 
-  // Build API query parameters
-  const queryParams = React.useMemo(() => ({
-    page,
-    limit: pageSize,
-    search: debouncedSearch || undefined,
-    sortBy,
-    order: sortOrder,
-  }), [page, pageSize, debouncedSearch, sortBy, sortOrder])
+  const hasLocalOnlyFilters = React.useMemo(
+    () =>
+      Boolean(
+        filters.name ||
+          filters.email ||
+          filters.role ||
+          filters.dateFrom ||
+          filters.dateTo
+      ),
+    [filters]
+  )
 
-  // Fetch users using React Query
-  const { data, isLoading, isFetching, refetch } = useUsers(queryParams)
-  
-  // Delete user mutation
+  const baseQueryParams = React.useMemo(
+    () => ({
+      search: debouncedSearch || undefined,
+      sortBy,
+      order: sortOrder,
+      isActive:
+        filters.status === "active"
+          ? true
+          : filters.status === "inactive"
+            ? false
+            : undefined,
+    }),
+    [debouncedSearch, filters.status, sortBy, sortOrder]
+  )
+
+  const pagedUsersQuery = useUsers(
+    {
+      ...baseQueryParams,
+      page,
+      limit: pageSize,
+    },
+    {
+      enabled: !hasLocalOnlyFilters,
+    }
+  )
+
+  const filteredUsersQuery = useUsers(
+    {
+      ...baseQueryParams,
+      page: 1,
+      limit: MAX_EXPORT_FETCH_LIMIT,
+    },
+    {
+      enabled: hasLocalOnlyFilters,
+    }
+  )
+
   const deleteUserMutation = useDeleteUser()
 
-  const users = data?.data?.data || []
-  const pagination: PaginationInfo = data?.data?.pagination || {
-    total: 0,
-    page: 1,
-    limit: 15,
-    totalPages: 0,
-  }
+  const sourceUsers = hasLocalOnlyFilters
+    ? filteredUsersQuery.data?.data.data ?? []
+    : pagedUsersQuery.data?.data.data ?? []
 
-  // Handlers
+  const filteredUsers = React.useMemo(
+    () => applyUserFilters(sourceUsers, filters),
+    [sourceUsers, filters]
+  )
+
+  const users = React.useMemo(() => {
+    if (!hasLocalOnlyFilters) {
+      return filteredUsers
+    }
+
+    const start = (page - 1) * pageSize
+    return filteredUsers.slice(start, start + pageSize)
+  }, [filteredUsers, hasLocalOnlyFilters, page, pageSize])
+
+  const pagination: PaginationInfo = React.useMemo(() => {
+    if (!hasLocalOnlyFilters) {
+      return (
+        pagedUsersQuery.data?.data.pagination ?? {
+          total: 0,
+          page: 1,
+          limit: pageSize,
+          totalPages: 0,
+        }
+      )
+    }
+
+    const total = filteredUsers.length
+    const totalPages = total === 0 ? 0 : Math.ceil(total / pageSize)
+
+    return {
+      total,
+      page: totalPages === 0 ? 1 : Math.min(page, totalPages),
+      limit: pageSize,
+      totalPages,
+    }
+  }, [filteredUsers.length, hasLocalOnlyFilters, page, pageSize, pagedUsersQuery.data])
+
+  React.useEffect(() => {
+    if (
+      !hasLocalOnlyFilters ||
+      pagination.totalPages === 0 ||
+      page <= pagination.totalPages
+    ) {
+      return
+    }
+
+    setPage(pagination.totalPages)
+  }, [hasLocalOnlyFilters, page, pagination.totalPages])
+
+  React.useEffect(() => {
+    setRowSelection({})
+  }, [debouncedSearch, filters, page, pageSize, sortBy, sortOrder])
+
+  const activeFilterChips = React.useMemo(
+    () => buildFilterChips(filters),
+    [filters]
+  )
+  const activeFiltersCount = activeFilterChips.length
+
+  const resultSummary = React.useMemo(() => {
+    if (isSearching) {
+      return "Updating results..."
+    }
+
+    if (hasLocalOnlyFilters) {
+      return `Showing ${users.length} of ${filteredUsers.length} filtered users`
+    }
+
+    return `Showing ${users.length} of ${pagination.total} users`
+  }, [
+    filteredUsers.length,
+    hasLocalOnlyFilters,
+    isSearching,
+    pagination.total,
+    users.length,
+  ])
+
   const handleSort = (columnId: string, direction: "asc" | "desc" | null) => {
     if (direction === null) {
-      setSortBy("createdAt")
-      setSortOrder("desc")
-      setSorting([{ id: "createdAt", desc: true }])
+      setSortBy(DEFAULT_SORT_COLUMN)
+      setSortOrder(DEFAULT_SORT_ORDER)
+      setSorting([
+        { id: DEFAULT_SORT_COLUMN, desc: DEFAULT_SORT_ORDER === "desc" },
+      ])
     } else {
       setSortBy(columnId)
       setSortOrder(direction)
       setSorting([{ id: columnId, desc: direction === "desc" }])
     }
-    setPage(1) // Reset to first page on sort change
+
+    setPage(1)
   }
 
   const handleHide = (columnId: string) => {
@@ -144,23 +379,30 @@ export function PlatformUsersTable() {
     )
   }
 
-  const handleEdit = (user: User) => {
-    toast.info(`Edit user: ${user.name}`, {
-      description: "This would open an edit dialog in a real application.",
-    })
+  const handleCreate = () => {
+    setEditingUser(null)
+    setFormSheetOpen(true)
   }
 
-  const handleDeleteConfirm = async () => {
-    if (!deleteUserData) return
-    
+  const handleEdit = (user: User) => {
+    setEditingUser(user)
+    setFormSheetOpen(true)
+  }
+
+  const handleDeleteConfirm = () => {
+    if (!deleteUserData) {
+      return
+    }
+
     deleteUserMutation.mutate(deleteUserData.maincompanyuser_uuid, {
       onSuccess: () => {
-        toast.success(`User "${deleteUserData.name}" deleted successfully`)
+        toast.success(`User "${deleteUserData.name}" deactivated successfully`)
         setDeleteUserData(null)
       },
       onError: (error) => {
-        toast.error("Failed to delete user", {
-          description: error instanceof Error ? error.message : "Unknown error occurred",
+        toast.error("Failed to deactivate user", {
+          description:
+            error instanceof Error ? error.message : "Unknown error occurred",
         })
       },
     })
@@ -168,44 +410,72 @@ export function PlatformUsersTable() {
 
   const handleApplyFilters = (newFilters: FilterValues) => {
     setFilters(newFilters)
-    setPage(1) // Reset to first page when filters change
+    setPage(1)
     setFilterSheetOpen(false)
   }
 
   const handleResetFilters = () => {
     setFilters({})
+    setPage(1)
+  }
+
+  const handleResetAll = () => {
+    setFilters({})
     setSearchValue("")
     setPage(1)
   }
 
+  const handleRemoveFilter = (key: string) => {
+    setFilters((prev) => {
+      const next = { ...prev }
+      delete next[key as keyof FilterValues]
+      return next
+    })
+    setPage(1)
+  }
+
+  const selectedRows = React.useMemo(() => {
+    const selectedIds = new Set(Object.keys(rowSelection))
+    return users.filter((user) => selectedIds.has(user.maincompanyuser_uuid))
+  }, [rowSelection, users])
+
   const onExportData = async (
-    format: ExportFormat,
+    formatType: ExportFormat,
     dataSource: ExportDataSource,
     selectedColumns: string[]
   ) => {
     let dataToExport: User[] = []
 
+    if (!companyUuid) {
+      toast.error("Company information is missing")
+      return
+    }
+
     try {
       switch (dataSource) {
-        case "all":
-          // Fetch all data from API for export (high limit)
-          toast.info("Fetching all data for export...")
-          const allDataResponse = await getUsersApi({ limit: 10000 })
-          dataToExport = allDataResponse.data?.data || []
-          break
-        case "filtered":
-          // Fetch current filtered data without pagination limit
-          const filteredResponse = await getUsersApi({
-            search: debouncedSearch || undefined,
-            sortBy,
-            order: sortOrder,
-            limit: 10000,
+        case "all": {
+          toast.info("Fetching all users for export...")
+          const response = await getUsersApi({
+            ...baseQueryParams,
+            companyUuid,
+            page: 1,
+            limit: MAX_EXPORT_FETCH_LIMIT,
           })
-          dataToExport = filteredResponse.data?.data || []
+          dataToExport = response.data?.data ?? []
           break
+        }
+        case "filtered": {
+          const response = await getUsersApi({
+            ...baseQueryParams,
+            companyUuid,
+            page: 1,
+            limit: MAX_EXPORT_FETCH_LIMIT,
+          })
+          dataToExport = applyUserFilters(response.data?.data ?? [], filters)
+          break
+        }
         case "selected":
-          const selectedIndices = Object.keys(rowSelection).map(Number)
-          dataToExport = selectedIndices.map((index) => users[index]).filter(Boolean)
+          dataToExport = selectedRows
           break
       }
 
@@ -214,21 +484,18 @@ export function PlatformUsersTable() {
         return
       }
 
-      await performExport(format, dataToExport, selectedColumns)
+      await performExport(formatType, dataToExport, selectedColumns)
       toast.success("Export completed", {
-        description: `Exported ${dataToExport.length} users to ${format.toUpperCase()}`,
+        description: `Exported ${dataToExport.length} users to ${formatType.toUpperCase()}`,
       })
     } catch (error) {
       toast.error("Export failed", {
-        description: error instanceof Error ? error.message : "Unknown error occurred",
+        description:
+          error instanceof Error ? error.message : "Unknown error occurred",
       })
     }
   }
 
-  // Calculate active filters count
-  const activeFiltersCount = Object.values(filters).filter(Boolean).length
-
-  // Create columns with handlers
   const columns = React.useMemo(
     () =>
       createColumns({
@@ -242,37 +509,59 @@ export function PlatformUsersTable() {
     [pinnedColumns]
   )
 
+  const isLoading = hasLocalOnlyFilters
+    ? filteredUsersQuery.isLoading
+    : pagedUsersQuery.isLoading
+
+  const isFetching = hasLocalOnlyFilters
+    ? filteredUsersQuery.isFetching
+    : pagedUsersQuery.isFetching
+
+  const error = hasLocalOnlyFilters
+    ? filteredUsersQuery.error
+    : pagedUsersQuery.error
+
   return (
     <div className="space-y-4">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Users</h1>
           <p className="text-muted-foreground">
-            Manage your users and their permissions.
+            Manage platform users with server-side search, status filtering, and
+            full CRUD operations.
           </p>
         </div>
-        <Button>
+        <Button onClick={handleCreate}>
           <Plus className="mr-2 h-4 w-4" />
           Add User
         </Button>
       </div>
 
-      {/* Toolbar with Search, Filter, Export, and Column Settings */}
       <TableToolbar
         searchValue={searchValue}
         onSearchChange={setSearchValue}
         onFilterClick={() => setFilterSheetOpen(true)}
         onExportClick={() => setExportSheetOpen(true)}
+        onResetAll={handleResetAll}
         activeFiltersCount={activeFiltersCount}
+        activeFilterChips={activeFilterChips}
+        onRemoveFilter={handleRemoveFilter}
+        resultSummary={resultSummary}
         columns={columnConfigs}
         columnVisibility={columnVisibility}
         onColumnVisibilityChange={handleColumnVisibilityChange}
         isSearching={isSearching || isFetching}
       />
 
-      {/* Table */}
-      {isLoading && users.length === 0 ? (
+      {error ? (
+        <Alert variant="destructive">
+          <AlertTitle>Unable to load users</AlertTitle>
+          <AlertDescription>
+            {error.message ||
+              "Something went wrong while fetching the users list."}
+          </AlertDescription>
+        </Alert>
+      ) : isLoading && users.length === 0 ? (
         <div className="space-y-3">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -283,13 +572,14 @@ export function PlatformUsersTable() {
       ) : (
         <div className="relative">
           {isFetching && (
-            <div className="absolute inset-0 bg-background/50 z-10 flex items-center justify-center">
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/50">
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             </div>
           )}
           <DataTable
             columns={columns}
             data={users}
+            getRowId={(row) => row.maincompanyuser_uuid}
             columnVisibility={columnVisibility}
             setColumnVisibility={setColumnVisibility}
             rowSelection={rowSelection}
@@ -301,17 +591,15 @@ export function PlatformUsersTable() {
         </div>
       )}
 
-      {/* Pagination */}
       <TablePagination
         pagination={pagination}
         onPageChange={setPage}
         onPageSizeChange={(size) => {
           setPageSize(size)
-          setPage(1) // Reset to first page when page size changes
+          setPage(1)
         }}
       />
 
-      {/* Filter Sheet */}
       <FilterSheet
         open={filterSheetOpen}
         onOpenChange={setFilterSheetOpen}
@@ -320,25 +608,38 @@ export function PlatformUsersTable() {
         onResetFilters={handleResetFilters}
       />
 
-      {/* Export Sheet */}
       <ExportSheet
         open={exportSheetOpen}
         onOpenChange={setExportSheetOpen}
         columns={exportableColumns}
-        hasSelectedRows={Object.keys(rowSelection).length > 0}
+        hasSelectedRows={selectedRows.length > 0}
         hasFilteredData={debouncedSearch !== "" || activeFiltersCount > 0}
         onExport={onExportData}
       />
 
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!deleteUserData} onOpenChange={() => setDeleteUserData(null)}>
+      <UserFormSheet
+        open={formSheetOpen}
+        onOpenChange={(open) => {
+          setFormSheetOpen(open)
+          if (!open) {
+            setEditingUser(null)
+          }
+        }}
+        mode={editingUser ? "edit" : "create"}
+        user={editingUser}
+        companyUuid={companyUuid}
+      />
+
+      <AlertDialog
+        open={!!deleteUserData}
+        onOpenChange={() => setDeleteUserData(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Deactivate this user?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the
-              user <strong>{deleteUserData?.name}</strong> and remove their data
-              from our servers.
+              This will mark <strong>{deleteUserData?.name}</strong> as inactive.
+              You can still view inactive users by filtering the table by status.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -348,7 +649,7 @@ export function PlatformUsersTable() {
               disabled={deleteUserMutation.isPending}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleteUserMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteUserMutation.isPending ? "Deactivating..." : "Deactivate"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

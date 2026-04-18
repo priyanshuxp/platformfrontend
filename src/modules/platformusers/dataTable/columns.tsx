@@ -4,6 +4,7 @@ import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 import { format } from "date-fns"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -14,7 +15,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Badge } from "@/components/ui/badge"
 import { DataTableColumnHeader } from "./columnHeader"
 import { User } from "../types/platformuser"
 
@@ -76,14 +76,19 @@ export const createColumns = ({
       const name = row.getValue("name") as string
       return (
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
             {name.charAt(0).toUpperCase()}
           </div>
-          <span className="font-medium">{name}</span>
+          <div className="space-y-0.5">
+            <p className="font-medium">{name}</p>
+            <p className="text-xs text-muted-foreground">
+              {row.original.role?.name ?? "No role assigned"}
+            </p>
+          </div>
         </div>
       )
     },
-    size: 200,
+    size: 220,
   },
   {
     accessorKey: "email",
@@ -100,10 +105,28 @@ export const createColumns = ({
     cell: ({ row }) => (
       <span className="text-muted-foreground">{row.getValue("email")}</span>
     ),
-    size: 250,
+    size: 240,
   },
   {
-    accessorKey: "role_id",
+    accessorKey: "phone",
+    header: ({ column }) => (
+      <DataTableColumnHeader
+        column={column}
+        title="Phone"
+        onSort={onSort}
+        onHide={onHide}
+        onTogglePin={onTogglePin}
+        isPinned={pinnedColumns.includes("phone")}
+      />
+    ),
+    cell: ({ row }) => (
+      <span className="font-mono text-sm">{row.original.phone || "-"}</span>
+    ),
+    size: 150,
+  },
+  {
+    id: "role",
+    accessorFn: (row) => row.role?.name ?? "No role",
     header: ({ column }) => (
       <DataTableColumnHeader
         column={column}
@@ -111,14 +134,14 @@ export const createColumns = ({
         onSort={onSort}
         onHide={onHide}
         onTogglePin={onTogglePin}
-        isPinned={pinnedColumns.includes("role_id")}
+        isPinned={pinnedColumns.includes("role")}
       />
     ),
     cell: ({ row }) => {
-      const roleId = row.getValue("role_id") as string | null
-      return roleId ? (
+      const roleName = row.original.role?.name
+      return roleName ? (
         <Badge variant="secondary" className="font-normal">
-          Assigned
+          {roleName}
         </Badge>
       ) : (
         <Badge variant="outline" className="font-normal text-muted-foreground">
@@ -126,6 +149,30 @@ export const createColumns = ({
         </Badge>
       )
     },
+    size: 140,
+  },
+  {
+    accessorKey: "isActive",
+    header: ({ column }) => (
+      <DataTableColumnHeader
+        column={column}
+        title="Status"
+        onSort={onSort}
+        onHide={onHide}
+        onTogglePin={onTogglePin}
+        isPinned={pinnedColumns.includes("isActive")}
+      />
+    ),
+    cell: ({ row }) =>
+      row.original.isActive ? (
+        <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/10">
+          Active
+        </Badge>
+      ) : (
+        <Badge variant="secondary" className="text-muted-foreground">
+          Inactive
+        </Badge>
+      ),
     size: 120,
   },
   {
@@ -140,14 +187,11 @@ export const createColumns = ({
         isPinned={pinnedColumns.includes("createdAt")}
       />
     ),
-    cell: ({ row }) => {
-      const date = new Date(row.getValue("createdAt"))
-      return (
-        <span className="text-muted-foreground">
-          {format(date, "MMM d, yyyy")}
-        </span>
-      )
-    },
+    cell: ({ row }) => (
+      <span className="text-muted-foreground">
+        {format(new Date(row.original.createdAt), "MMM d, yyyy")}
+      </span>
+    ),
     size: 140,
   },
   {
@@ -162,14 +206,11 @@ export const createColumns = ({
         isPinned={pinnedColumns.includes("updatedAt")}
       />
     ),
-    cell: ({ row }) => {
-      const date = new Date(row.getValue("updatedAt"))
-      return (
-        <span className="text-muted-foreground">
-          {format(date, "MMM d, yyyy")}
-        </span>
-      )
-    },
+    cell: ({ row }) => (
+      <span className="text-muted-foreground">
+        {format(new Date(row.original.updatedAt), "MMM d, yyyy")}
+      </span>
+    ),
     size: 140,
   },
   {
@@ -197,7 +238,7 @@ export const createColumns = ({
               className="text-destructive focus:text-destructive"
             >
               <Trash2 className="mr-2 h-4 w-4" />
-              Delete
+              Deactivate
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -212,7 +253,9 @@ export const createColumns = ({
 export const exportableColumns = [
   { id: "name", label: "Name" },
   { id: "email", label: "Email" },
-  { id: "role_id", label: "Role" },
+  { id: "phone", label: "Phone" },
+  { id: "role", label: "Role" },
+  { id: "isActive", label: "Status" },
   { id: "createdAt", label: "Created At" },
   { id: "updatedAt", label: "Updated At" },
 ]

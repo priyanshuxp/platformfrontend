@@ -35,6 +35,7 @@ export interface FilterValues {
   name?: string
   email?: string
   role?: "assigned" | "unassigned"
+  status?: "active" | "inactive"
   dateFrom?: Date
   dateTo?: Date
 }
@@ -117,6 +118,27 @@ export function FilterSheet({
                 <SelectItem value="all">All Roles</SelectItem>
                 <SelectItem value="assigned">Assigned</SelectItem>
                 <SelectItem value="unassigned">Unassigned</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-3">
+            <Label htmlFor="filter-status">Status</Label>
+            <Select
+              value={localFilters.status || ""}
+              onValueChange={(value) =>
+                setLocalFilters({
+                  ...localFilters,
+                  status: value === "all" ? undefined : (value as "active" | "inactive"),
+                })
+              }
+            >
+              <SelectTrigger id="filter-status">
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
           </div>

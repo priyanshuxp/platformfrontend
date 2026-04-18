@@ -1,42 +1,52 @@
-import { User, ExportFormat } from "@/modules/platformusers/types/platformuser"
 import { format } from "date-fns"
 
-export function exportToCSV(data: User[], columns: string[], filename: string) {
-  const headers = columns.map((col) => {
-    switch (col) {
-      case "name":
-        return "Name"
-      case "email":
-        return "Email"
-      case "role_id":
-        return "Role ID"
-      case "createdAt":
-        return "Created At"
-      case "updatedAt":
-        return "Updated At"
-      default:
-        return col
-    }
-  })
+import { ExportFormat, User } from "@/modules/platformusers/types/platformuser"
 
-  const rows = data.map((user) =>
-    columns.map((col) => {
-      const value = user[col as keyof User]
-      if (col === "createdAt" || col === "updatedAt") {
-        return format(new Date(value as string), "yyyy-MM-dd HH:mm:ss")
-      }
-      return value ?? ""
-    })
-  )
+function getColumnLabel(col: string) {
+  switch (col) {
+    case "name":
+      return "Name"
+    case "email":
+      return "Email"
+    case "phone":
+      return "Phone"
+    case "role":
+      return "Role"
+    case "isActive":
+      return "Status"
+    case "createdAt":
+      return "Created At"
+    case "updatedAt":
+      return "Updated At"
+    default:
+      return col
+  }
+}
+
+function getCellValue(user: User, col: string) {
+  switch (col) {
+    case "role":
+      return user.role?.name ?? ""
+    case "isActive":
+      return user.isActive ? "Active" : "Inactive"
+    case "createdAt":
+    case "updatedAt":
+      return format(new Date(user[col]), "yyyy-MM-dd HH:mm:ss")
+    default:
+      return user[col as keyof User] ?? ""
+  }
+}
+
+export function exportToCSV(data: User[], columns: string[], filename: string) {
+  const headers = columns.map(getColumnLabel)
+  const rows = data.map((user) => columns.map((col) => getCellValue(user, col)))
 
   const csvContent = [
     headers.join(","),
     ...rows.map((row) =>
       row
         .map((cell) =>
-          typeof cell === "string" && cell.includes(",")
-            ? `"${cell}"`
-            : cell
+          typeof cell === "string" && cell.includes(",") ? `"${cell}"` : cell
         )
         .join(",")
     ),
@@ -50,35 +60,10 @@ export function exportToExcel(
   columns: string[],
   filename: string
 ) {
-  // For a simple implementation, we'll create an Excel-compatible XML
-  const headers = columns.map((col) => {
-    switch (col) {
-      case "name":
-        return "Name"
-      case "email":
-        return "Email"
-      case "role_id":
-        return "Role ID"
-      case "createdAt":
-        return "Created At"
-      case "updatedAt":
-        return "Updated At"
-      default:
-        return col
-    }
-  })
+  const headers = columns.map(getColumnLabel)
+  const rows = data.map((user) => columns.map((col) => getCellValue(user, col)))
 
-  const rows = data.map((user) =>
-    columns.map((col) => {
-      const value = user[col as keyof User]
-      if (col === "createdAt" || col === "updatedAt") {
-        return format(new Date(value as string), "yyyy-MM-dd HH:mm:ss")
-      }
-      return value ?? ""
-    })
-  )
-
-  let excelContent = `<?xml version="1.0" encoding="UTF-8"?>
+  const excelContent = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
   xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
@@ -91,7 +76,9 @@ export function exportToExcel(
         .map(
           (row) => `
       <Row>
-        ${row.map((cell) => `<Cell><Data ss:Type="String">${escapeXml(String(cell))}</Data></Cell>`).join("")}
+        ${row
+          .map((cell) => `<Cell><Data ss:Type="String">${escapeXml(String(cell))}</Data></Cell>`)
+          .join("")}
       </Row>`
         )
         .join("")}
@@ -107,33 +94,8 @@ export function exportToExcel(
 }
 
 export function exportToPDF(data: User[], columns: string[], filename: string) {
-  // Create a simple HTML table and print to PDF
-  const headers = columns.map((col) => {
-    switch (col) {
-      case "name":
-        return "Name"
-      case "email":
-        return "Email"
-      case "role_id":
-        return "Role ID"
-      case "createdAt":
-        return "Created At"
-      case "updatedAt":
-        return "Updated At"
-      default:
-        return col
-    }
-  })
-
-  const rows = data.map((user) =>
-    columns.map((col) => {
-      const value = user[col as keyof User]
-      if (col === "createdAt" || col === "updatedAt") {
-        return format(new Date(value as string), "yyyy-MM-dd HH:mm:ss")
-      }
-      return value ?? ""
-    })
-  )
+  const headers = columns.map(getColumnLabel)
+  const rows = data.map((user) => columns.map((col) => getCellValue(user, col)))
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -199,15 +161,14 @@ function escapeXml(str: string): string {
 }
 
 export async function handleExport(
-  format: ExportFormat,
+  formatType: ExportFormat,
   data: User[],
   columns: string[],
-  filename: string = "users-export"
+  filename = "users-export"
 ) {
-  // Add a small delay to show loading state
   await new Promise((resolve) => setTimeout(resolve, 500))
 
-  switch (format) {
+  switch (formatType) {
     case "csv":
       exportToCSV(data, columns, filename)
       break
