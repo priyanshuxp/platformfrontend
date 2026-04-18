@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils"
 export interface FilterValues {
   name?: string
   email?: string
-  role?: string
+  role?: "assigned" | "unassigned"
   dateFrom?: Date
   dateTo?: Date
 }
@@ -115,9 +115,8 @@ export function FilterSheet({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="user">User</SelectItem>
-                <SelectItem value="super_admin">Super Admin</SelectItem>
+                <SelectItem value="assigned">Assigned</SelectItem>
+                <SelectItem value="unassigned">Unassigned</SelectItem>
               </SelectContent>
             </Select>
           </div>

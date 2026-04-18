@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { PaginationInfo } from "@modules/platformusers/types/platformuser"
+import { PaginationInfo } from "@/modules/platformusers/types/platformuser"
 
 interface TablePaginationProps {
   pagination: PaginationInfo

@@ -30,6 +30,11 @@ export interface TableFilters {
   order?: 'asc' | 'desc'
   page?: number
   limit?: number
+  name?: string
+  email?: string
+  role?: "assigned" | "unassigned"
+  dateFrom?: string
+  dateTo?: string
 }
 
 export type ExportFormat = 'csv' | 'excel' | 'pdf'

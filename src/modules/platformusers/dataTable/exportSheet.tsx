@@ -17,7 +17,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Spinner } from "@/components/ui/spinner"
-import { ExportDataSource, ExportFormat } from "@modules/platformusers/types/platformuser"
+import { ExportDataSource, ExportFormat } from "@/modules/platformusers/types/platformuser"
 import { cn } from "@/lib/utils"
 
 interface ExportColumn {

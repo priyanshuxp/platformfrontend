@@ -46,7 +46,7 @@ const navSections: SidebarSection[] = [
 		items: [
 			{
 				title: "Dashboard",
-				url: "#",
+				url: "/dashboard",
 				icon: (
 					<LayoutGridIcon
 					/>
@@ -55,7 +55,7 @@ const navSections: SidebarSection[] = [
 			},
 			{
 				title: "Sales",
-				url: "#",
+				url: "/sales",
 				icon: (
 					<BarChart3Icon
 					/>
@@ -68,15 +68,15 @@ const navSections: SidebarSection[] = [
 		items: [
 			{
 				title: "Users",
-				url: "#",
+				url: "/platform-users",
 				icon: (
 					<ShoppingCartIcon
 					/>
 				),
 				items: [
-					{ title: "All Users", url: "#" },
-					{ title: "Roles", url: "#" },
-					{ title: "Permissions", url: "#" },
+					{ title: "All Users", url: "/platform-users" },
+					{ title: "Roles", url: "/platform-roles" },
+					{ title: "Permissions", url: "/platform-permissions" },
 				],
 			},
 			{
