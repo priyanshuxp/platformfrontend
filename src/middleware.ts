@@ -3,13 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 // ─── Route Groups ────────────────────────────────────────────────────────────
 
 // 🔓 Always accessible — logged in or not
-const OPEN_ROUTES    = ["/dashboard","/about", "/contact", "/pricing", "/terms", "/privacy"] as const;
+const OPEN_ROUTES    = ["/about", "/contact", "/pricing", "/terms", "/privacy"] as const;
 
 // 🔐 Only for guests (logged-out users)
 const PUBLIC_ROUTES  = ["/login", "/signup", "/forget-password"] as const;
 
 // 🔒 Only for authenticated users
-const PRIVATE_ROUTES = [ "/company", "/platform-users", "/settings", "/update-password"] as const;
+const PRIVATE_ROUTES = ["dashboard", "/company", "/platform-users", "/settings", "/update-password"] as const;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
