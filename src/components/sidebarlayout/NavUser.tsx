@@ -16,27 +16,33 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UserIcon, BellIcon, CommandIcon, LifeBuoyIcon, BookOpenIcon, CreditCardIcon, LogOutIcon } from "lucide-react";
 
-const user = {
-	name: "Shaban Haider",
-	email: "shaban@efferd.com",
-	avatar: "https://github.com/shabanhr.png",
-};
+import { useAppSelector } from "@/redux/hooks";
+import { useLogout } from "@/hooks/auth/useLogout";
 
 export function NavUser() {
+	const user = useAppSelector((state) => state.auth.user);
+	const logout = useLogout();
+
+	if (!user) return null;
+
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
 				<Avatar className="size-8">
-					<AvatarImage src={user.avatar} />
-					<AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+					<AvatarImage src="https://github.com/priyanshuxp.png" />
+					<AvatarFallback>
+						{user.name?.charAt(0).toUpperCase()}
+					</AvatarFallback>
 				</Avatar>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-60">
 				<DropdownMenuItem className="flex items-center justify-start gap-2">
 					<DropdownMenuLabel className="flex items-center gap-3">
 						<Avatar className="size-10">
-							<AvatarImage src={user.avatar} />
-							<AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+							<AvatarImage src="https://github.com/priyanshuxp.png" />
+							<AvatarFallback>
+								{user.name?.charAt(0).toUpperCase()}
+							</AvatarFallback>
 						</Avatar>
 						<div>
 							<span className="font-medium text-foreground">{user.name}</span>{" "}
@@ -95,12 +101,11 @@ export function NavUser() {
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
 					<DropdownMenuItem
-						className="w-full cursor-pointer"
-						variant="destructive"
+					  variant="destructive"
+					  onClick={() => logout.mutate()}
 					>
-						<LogOutIcon
-						/>
-						Log out
+					  <LogOutIcon />
+					  Log out
 					</DropdownMenuItem>
 				</DropdownMenuGroup>
 			</DropdownMenuContent>

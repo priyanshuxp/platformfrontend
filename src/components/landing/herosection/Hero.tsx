@@ -4,7 +4,7 @@ import { ArrowRightIcon, PhoneCallIcon } from "lucide-react";
 
 export function HeroSection() {
 	return (
-		<section className="mx-auto w-full max-w-5xl overflow-hidden pt-16">
+		<section className="mx-auto w-full max-w-[1400px] overflow-hidden pt-16">
 			{/* Shades */}
 			<div
 				aria-hidden="true"

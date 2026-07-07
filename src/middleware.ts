@@ -32,12 +32,12 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2️⃣ Logout — clear cookie and redirect to login
-  if (pathname === "/logout") {
-    const response = NextResponse.redirect(new URL("/login", req.url));
-    response.cookies.delete("accessToken");
-    return response;
-  }
+  // // 2️⃣ Logout — clear cookie and redirect to login
+  // if (pathname === "/logout") {
+  //   const response = NextResponse.redirect(new URL("/login", req.url));
+  //   response.cookies.delete("accessToken");
+  //   return response;
+  // }
 
   // 3️⃣ Not logged in → trying to access private route
   if (!token && isPrivateRoute(pathname)) {
