@@ -525,14 +525,14 @@ export function PlatformUsersTable() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Users</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Platform Users</h1>
           <p className="text-muted-foreground">
             Manage platform users with server-side search, status filtering, and
             full CRUD operations.
           </p>
         </div>
         <Button onClick={handleCreate}>
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus className="mr-1 h-4 w-4" />
           Add User
         </Button>
       </div>

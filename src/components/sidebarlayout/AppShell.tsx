@@ -1,7 +1,6 @@
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppNavbar } from "./AppNavbar";
 import { AppSidebar } from "./AppSidebar";
-import { DashboardSkeleton } from "./DashboardSkeleton";
 
 // export function AppShell() {
 // 	return (
@@ -29,7 +28,7 @@ export function AppShell({
         <AppNavbar />
 
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto">
-          {children}   
+          {children}
         </div>
         
       </SidebarInset>

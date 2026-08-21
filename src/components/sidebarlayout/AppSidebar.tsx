@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { LogoIcon } from "./logo";
-import { Button } from "@/components/ui/button";
 import {
 	Collapsible,
 	CollapsibleContent,
@@ -51,7 +52,6 @@ const navSections: SidebarSection[] = [
 					<LayoutGridIcon
 					/>
 				),
-				isActive: true,
 			},
 			{
 				title: "Sales",
@@ -152,14 +152,18 @@ const footerNavLinks: SidebarNavItem[] = [
 ];
 
 export function AppSidebar() {
+	const pathname = usePathname();
+	const isCurrentRoute = (url: string) => url !== "#" && pathname === url;
+	const isItemActive = (item: SidebarNavItem) =>
+		isCurrentRoute(item.url) || Boolean(item.items?.some((subItem) => isCurrentRoute(subItem.url)));
 	return (
 		<Sidebar collapsible="icon" variant="floating">
 			<SidebarHeader className="h-14 justify-center">
 				<SidebarMenuButton asChild>
-					<a href="#link">
+					<Link href="/dashboard">
 						<LogoIcon />
 						<span className="font-medium">Efferd</span>
-					</a>
+					</Link>
 				</SidebarMenuButton>
 			</SidebarHeader>
 			<SidebarContent>
@@ -196,19 +200,19 @@ export function AppSidebar() {
 							{section.items.map((item) => (
 								<Collapsible
 									asChild
-									defaultOpen={item.isActive}
+									defaultOpen={isItemActive(item)}
 									key={item.title}
 								>
 									<SidebarMenuItem>
 										<SidebarMenuButton
 											asChild
-											isActive={item.isActive}
+											isActive={isItemActive(item)}
 											tooltip={item.title}
 										>
-											<a href={item.url}>
+											<Link href={item.url}>
 												{item.icon}
 												<span>{item.title}</span>
-											</a>
+											</Link>
 										</SidebarMenuButton>
 										{item.items?.length ? (
 											<>
@@ -224,9 +228,9 @@ export function AppSidebar() {
 														{item.items.map((subItem) => (
 															<SidebarMenuSubItem key={subItem.title}>
 																<SidebarMenuSubButton asChild>
-																	<a href={subItem.url}>
-																		<span>{subItem.title}</span>
-																	</a>
+																<Link href={subItem.url}>
+																	<span>{subItem.title}</span>
+																</Link>
 																</SidebarMenuSubButton>
 															</SidebarMenuSubItem>
 														))}

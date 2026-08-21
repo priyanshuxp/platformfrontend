@@ -102,3 +102,8 @@ export interface DeleteUserResponse {
 export const deleteUserApi = (userUuid: string): Promise<DeleteUserResponse> => {
   return client.delete(`/maincompanyuser/user/${userUuid}`).then((res) => res.data)
 }
+
+
+// export const getUserRolesApi = (userUuid) => {
+//   return client.get(`/maincompanyuser/user/${userUuid}/roles`).then((res) => res.data)
+// }
