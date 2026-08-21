@@ -103,6 +103,22 @@ export const deleteUserApi = (userUuid: string): Promise<DeleteUserResponse> => 
   return client.delete(`/maincompanyuser/user/${userUuid}`).then((res) => res.data)
 }
 
+interface ApiResponse<T> { statusCode: number; data: T; message: string; success: boolean }
+export interface UserPermissionState { permission: string; allowed: boolean }
+export interface UserPermissionOverride { permissionId: string; allowed: boolean }
+
+export const assignUserRoleApi = (userUuid: string, roleId: string) =>
+  client.patch<ApiResponse<unknown>>(`/maincompanyuser/assign-role/${userUuid}`, { roleId }).then((res) => res.data)
+
+export const getUserPermissionOverridesApi = (userUuid: string) =>
+  client.get<ApiResponse<UserPermissionState[]>>(`/maincompanyuser/user/permissions/${userUuid}`).then((res) => res.data)
+
+export const getEffectiveUserPermissionsApi = (userUuid: string) =>
+  client.get<ApiResponse<UserPermissionState[]>>(`/maincompanyuser/user/all-permissions/${userUuid}`).then((res) => res.data)
+
+export const overrideUserPermissionsApi = (userUuid: string, permissions: UserPermissionOverride[]) =>
+  client.post<ApiResponse<null>>(`/maincompanyuser/override-permission/${userUuid}`, { permissions }).then((res) => res.data)
+
 
 // export const getUserRolesApi = (userUuid) => {
 //   return client.get(`/maincompanyuser/user/${userUuid}/roles`).then((res) => res.data)

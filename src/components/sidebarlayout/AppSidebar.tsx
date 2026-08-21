@@ -75,8 +75,7 @@ const navSections: SidebarSection[] = [
 				),
 				items: [
 					{ title: "All Users", url: "/platform-users" },
-					{ title: "Roles", url: "/platform-roles" },
-					{ title: "Permissions", url: "/platform-permissions" },
+					{ title: "Roles & Permissions", url: "/platform-roles" },
 				],
 			},
 			{

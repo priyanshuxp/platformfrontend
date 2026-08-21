@@ -4,7 +4,7 @@ import * as React from "react"
 import { format } from "date-fns"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { MoreHorizontal, Plus, Search, Shield } from "lucide-react"
+import { Check, ChevronsUpDown, MoreHorizontal, Plus, Search, Shield } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -38,6 +38,8 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { useAppSelector } from "@/redux/hooks"
 import {
   Sheet,
@@ -66,6 +68,7 @@ import {
   roleFormSchema,
   type RoleFormValues,
 } from "@/modules/platformroles/roleForm.schema"
+import { RolePermissionsSheet } from "@/modules/platformroles/rolePermissionsSheet"
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20]
 
@@ -106,6 +109,10 @@ export function PlatformRolesTable() {
   const [editingRole, setEditingRole] = React.useState<PlatformRole | null>(null)
   const [deleteRoleData, setDeleteRoleData] =
     React.useState<PlatformRole | null>(null)
+  const [permissionsRole, setPermissionsRole] = React.useState<PlatformRole | null>(null)
+  const [roleSearch, setRoleSearch] = React.useState("")
+  const [rolePickerOpen, setRolePickerOpen] = React.useState(false)
+  const [permissionSearch, setPermissionSearch] = React.useState("")
 
   const form = useForm<RoleFormValues>({
     resolver: zodResolver(roleFormSchema),
@@ -136,6 +143,10 @@ export function PlatformRolesTable() {
   }, [editingRole, form, sheetOpen])
 
   const roles = data?.data.data ?? []
+
+  React.useEffect(() => {
+    if (!permissionsRole && roles.length) setPermissionsRole(roles[0])
+  }, [permissionsRole, roles])
 
   const filteredRoles = React.useMemo(() => {
     const searched = debouncedSearch
@@ -232,9 +243,9 @@ export function PlatformRolesTable() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Platform Roles</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Roles &amp; Permissions</h1>
           <p className="text-muted-foreground">
-            Manage company roles and keep permissions grouped cleanly.
+            Create roles and assign the permissions members need from one place.
           </p>
         </div>
         <Button
@@ -247,6 +258,16 @@ export function PlatformRolesTable() {
           Add Role
         </Button>
       </div>
+
+      <section className="space-y-3">
+        <div><h2 className="font-semibold">Roles</h2><p className="text-sm text-muted-foreground">Choose a role to manage its permissions.</p></div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <Popover open={rolePickerOpen} onOpenChange={setRolePickerOpen}><PopoverTrigger asChild><Button variant="outline" role="combobox" aria-expanded={rolePickerOpen} className="w-full max-w-xl justify-between font-normal">{permissionsRole?.name ?? "Select a role to manage permissions"}<ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" /></Button></PopoverTrigger><PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-xl p-0"><Command><CommandInput value={roleSearch} onValueChange={setRoleSearch} placeholder="Search roles..." /><CommandList className="max-h-64">{roles.filter((role) => role.name.toLowerCase().includes(roleSearch.toLowerCase())).map((role) => <CommandItem key={role.role_uuid} value={role.name} onSelect={() => { setPermissionsRole(role); setRolePickerOpen(false); setRoleSearch("") }}><Check className={permissionsRole?.role_uuid === role.role_uuid ? "size-4 opacity-100" : "size-4 opacity-0"} />{role.name}</CommandItem>)}<CommandEmpty>No roles found.</CommandEmpty></CommandList></Command></PopoverContent></Popover>
+          <div className="relative w-full max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={permissionSearch} onChange={(event) => setPermissionSearch(event.target.value)} placeholder="Search permissions..." className="pl-9" /></div>
+        </div>
+      </section>
+
+      <RolePermissionsSheet role={permissionsRole} searchQuery={permissionSearch} />
 
       <div className="flex flex-col gap-4 bg-background lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full max-w-sm">
@@ -347,6 +368,9 @@ export function PlatformRolesTable() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => setPermissionsRole(role)}>
+                            Manage permissions above
+                          </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => {
                               setEditingRole(role)

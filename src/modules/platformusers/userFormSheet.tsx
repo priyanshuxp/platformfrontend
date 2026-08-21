@@ -7,6 +7,8 @@ import { toast } from "sonner"
 
 import { useCreateUser } from "@/modules/platformusers/hooks/useCreateuser"
 import { useUpdateUser } from "@/modules/platformusers/hooks/useUpdateuser"
+import { useAssignUserRole } from "@/modules/platformusers/hooks/useUserAccess"
+import { usePlatformRoles } from "@/modules/platformroles/hooks"
 import type { User } from "@/modules/platformusers/types/platformuser"
 import {
   createUserSchema,
@@ -22,6 +24,8 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { UserPermissionsSheet } from "@/modules/platformusers/userPermissionsSheet"
 import {
   Sheet,
   SheetContent,
@@ -49,6 +53,11 @@ export function UserFormSheet({
   const isEditMode = mode === "edit"
   const createUserMutation = useCreateUser()
   const updateUserMutation = useUpdateUser()
+  const assignRoleMutation = useAssignUserRole()
+  const { data: rolesData, isLoading: rolesLoading } = usePlatformRoles(companyUuid)
+  const [roleId, setRoleId] = React.useState<string | undefined>()
+  const [permissionsOpen, setPermissionsOpen] = React.useState(false)
+  const roles = rolesData?.data.data ?? []
 
   const createForm = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
@@ -82,6 +91,7 @@ export function UserFormSheet({
         email: user.email,
         password: "",
       })
+      setRoleId(user.role_id ?? undefined)
       return
     }
 
@@ -91,10 +101,11 @@ export function UserFormSheet({
       email: "",
       password: "",
     })
+    setRoleId(undefined)
   }, [createForm, isEditMode, open, updateForm, user])
 
   const isSubmitting =
-    createUserMutation.isPending || updateUserMutation.isPending
+    createUserMutation.isPending || updateUserMutation.isPending || assignRoleMutation.isPending
 
   const handleClose = (nextOpen: boolean) => {
     if (!nextOpen && isSubmitting) {
@@ -148,12 +159,25 @@ export function UserFormSheet({
       },
       {
         onSuccess: () => {
-          toast.success("User updated successfully")
+          const finish = () => {
+            toast.success("User updated successfully")
+            onOpenChange(false)
+          }
+          if (roleId && roleId !== user.role_id) {
+            assignRoleMutation.mutate(
+              { userUuid: user.maincompanyuser_uuid, roleId },
+              {
+                onSuccess: finish,
+                onError: (error) => toast.error("User details saved, but role could not be assigned", { description: error instanceof Error ? error.message : "Unknown error occurred" }),
+              }
+            )
+          } else {
+            finish()
+          }
           updateForm.reset({
             ...values,
             password: "",
           })
-          onOpenChange(false)
         },
         onError: (error) => {
           toast.error("Failed to update user", {
@@ -200,6 +224,19 @@ export function UserFormSheet({
             )}
 
             <FieldGroup>
+              {isEditMode && (
+                <Field>
+                  <FieldLabel>User role</FieldLabel>
+                  <Select value={roleId} onValueChange={setRoleId} disabled={rolesLoading || isSubmitting}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder={rolesLoading ? "Loading roles..." : "Choose a role"} /></SelectTrigger>
+                    <SelectContent>
+                      {roles.map((role) => <SelectItem key={role.role_uuid} value={role.role_uuid}>{role.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">Choose a role here to assign or change access without leaving the user record.</p>
+                  {user && <Button type="button" variant="outline" className="mt-2" onClick={() => setPermissionsOpen(true)}>Manage custom permissions</Button>}
+                </Field>
+              )}
               <Field>
                 <FieldLabel htmlFor="user-name">Name</FieldLabel>
                 <Input id="user-name" {...form.register("name")} />
@@ -254,6 +291,7 @@ export function UserFormSheet({
           </SheetFooter>
         </form>
       </SheetContent>
+      <UserPermissionsSheet user={user ?? null} open={permissionsOpen} onOpenChange={setPermissionsOpen} />
     </Sheet>
   )
 }

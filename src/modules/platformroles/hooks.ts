@@ -8,8 +8,26 @@ import {
   type UpdateRoleRequest,
   updateRoleApi,
 } from "@/lib/apis/platformrole/platformrole.api"
+import { assignPermissionsToRoleApi, getRolePermissionsApi } from "@/lib/apis/platformrolepermission/platformrolepermission.api"
 
 export const PLATFORM_ROLES_QUERY_KEY = "platform-roles"
+export const ROLE_PERMISSIONS_QUERY_KEY = "role-permissions"
+
+export const useRolePermissions = (roleUuid?: string) =>
+  useQuery({
+    queryKey: [ROLE_PERMISSIONS_QUERY_KEY, roleUuid],
+    queryFn: () => getRolePermissionsApi(roleUuid!),
+    enabled: Boolean(roleUuid),
+    staleTime: 30 * 1000,
+  })
+
+export const useAssignRolePermissions = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ roleUuid, permissionIds }: { roleUuid: string; permissionIds: string[] }) => assignPermissionsToRoleApi(roleUuid, permissionIds),
+    onSuccess: (_, variables) => queryClient.invalidateQueries({ queryKey: [ROLE_PERMISSIONS_QUERY_KEY, variables.roleUuid] }),
+  })
+}
 
 export const usePlatformRoles = (companyUuid?: string) =>
   useQuery({
